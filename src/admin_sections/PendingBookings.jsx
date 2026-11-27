@@ -24,8 +24,11 @@ import emailjs from '@emailjs/browser'; // Import emailjs for sending notificati
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'; // Import FontAwesome component
 import { faCheck, faTimes, faEye, faSpinner } from '@fortawesome/free-solid-svg-icons'; // Import specific icons
 import PaymentProofViewer from '../components/admin/PaymentProofViewer' // Import component to display payment proof images
+import { API_URL } from "../lib/config";
+import { useToast } from '../components/common/Toast';
 
 function PendingBookings() {
+    const toast = useToast();
     // State for storing the list of pending bookings from the API
     const [pendingBookings, setPendingBookings] = useState([]);
     // State for tracking loading status during API calls
@@ -61,7 +64,7 @@ function PendingBookings() {
             console.log("Fetching pending bookings with token:", token ? "Token exists" : "No token");
             
             // Make GET request to the pending bookings endpoint with auth token
-            const response = await axios.get('http://localhost:8080/api/bookings/pending', {
+            const response = await axios.get(`${API_URL}/api/bookings/pending`, {
                 headers: { 
                     Authorization: `Bearer ${token}`, // Include auth token
                     'Content-Type': 'application/json' // Specify content type
@@ -108,7 +111,7 @@ function PendingBookings() {
             const token = localStorage.getItem('token'); // Get auth token
             
             // Fetch the detailed booking information from the API
-            const response = await axios.get(`http://localhost:8080/api/bookings/${bookingId}/details`, {
+            const response = await axios.get(`${API_URL}/api/bookings/${bookingId}/details`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             
@@ -127,11 +130,11 @@ function PendingBookings() {
                 setShowDetailsModal(true);
             } else {
                 // Show error message if API indicates failure
-                alert('Failed to load booking details: ' + response.data.message);
+                toast.error('Could not load booking details', response.data.message);
             }
         } catch (err) {
             // Handle any errors during the API call
-            alert('Error loading booking details: ' + (err.response?.data?.message || err.message));
+            toast.error('Could not load booking details', err.response?.data?.message || err.message);
             console.error('Error fetching booking details:', err);
         } finally {
             // Reset loading state
@@ -153,7 +156,7 @@ function PendingBookings() {
             
             // Make PUT request to approve the booking
             const response = await axios.put(
-                `http://localhost:8080/api/bookings/${selectedBooking.booking.bookingId}/approve`,
+                `${API_URL}/api/bookings/${selectedBooking.booking.bookingId}/approve`,
                 { adminNotes }, // Send admin notes in request body
                 { 
                     headers: { 
@@ -203,23 +206,23 @@ function PendingBookings() {
                 }
                 
                 // Show success message, close modal, and reset state
-                alert('Booking approved successfully');
+                toast.success('Booking approved', 'The time slot is now confirmed.');
                 setShowDetailsModal(false);
                 // Reset the state
                 setAdminNotes('');
                 fetchPendingBookings(); // Refresh the list of pending bookings
             } else {
                 // Show error if API indicates failure
-                alert('Failed to approve booking: ' + response.data.message);
+                toast.error('Could not approve booking', response.data.message);
             }
         } catch (err) {
             // Handle any errors during the API call
             console.error('Error details:', err);
             if (err.response) {
                 console.error('Server response:', err.response.data);
-                alert(`Error approving booking: ${err.response.status} - ${err.response.data.message || 'Unknown error'}`);
+                toast.error('Could not approve booking', `${err.response.status} - ${err.response.data.message || 'Unknown error'}`);
             } else {
-                alert('Error approving booking: ' + err.message);
+                toast.error('Could not approve booking', err.message);
                 console.error('Error approving booking:', err);
             }
         } finally {
@@ -232,7 +235,7 @@ function PendingBookings() {
     const handleReject = async () => {
         // Validate that we have a booking and rejection reason
         if (!selectedBooking || !rejectionReason.trim()) {
-            alert('Please provide a reason for rejection');
+            toast.error('A reason is required', 'Let the customer know why the booking was rejected.');
             return;
         }
         
@@ -243,7 +246,7 @@ function PendingBookings() {
             // Make PUT request to reject the booking
             const response = await axios.put(
                 // Use the full URL instead of a relative path
-                `http://localhost:8080/api/bookings/${selectedBooking.booking.bookingId}/reject`,
+                `${API_URL}/api/bookings/${selectedBooking.booking.bookingId}/reject`,
                 { reason: rejectionReason }, // Send rejection reason in request body
                 { 
                     headers: { 
@@ -282,17 +285,17 @@ function PendingBookings() {
                 }
                 
                 // Show success message, close modal, and reset state
-                alert('Booking rejected successfully');
+                toast.success('Booking rejected', 'The slot has been released.');
                 setShowDetailsModal(false);
                 setRejectionReason(''); // Reset the rejection reason
                 fetchPendingBookings(); // Refresh the list of pending bookings
             } else {
                 // Show error if API indicates failure
-                alert('Failed to reject booking: ' + response.data.message);
+                toast.error('Could not reject booking', response.data.message);
             }
         } catch (err) {
             // Handle any errors during the API call
-            alert('Error rejecting booking: ' + (err.response?.data?.message || err.message));
+            toast.error('Could not reject booking', err.response?.data?.message || err.message);
             console.error('Error rejecting booking:', err);
         } finally {
             // Reset loading state
