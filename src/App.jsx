@@ -27,12 +27,21 @@ import ProtectedAdminRoute from "./components/common/ProtectedRoute";
 import ChatWidget from "./components/common/ChatWidget";
 import { ToastProvider } from "./components/common/Toast";
 import { ConfirmProvider } from "./components/common/ConfirmDialog";
+import { BACKEND_ENABLED, BOOKING_FALLBACK_URL } from "./lib/config";
+
+// Without a backend, booking links go to Facebook instead of a broken form.
+function BookingFallback() {
+  React.useEffect(() => {
+    window.location.replace(BOOKING_FALLBACK_URL);
+  }, []);
+  return null;
+}
 
 // Shows the floating chat widget on public pages only - it's an FAQ/info
 // helper for visitors, not something admins need while managing the site.
 function ChatWidgetGate() {
   const location = useLocation();
-  if (location.pathname.startsWith("/admin")) return null;
+  if (!BACKEND_ENABLED || location.pathname.startsWith("/admin")) return null;
   return <ChatWidget />;
 }
 
@@ -55,8 +64,8 @@ function App() {
           <Route path={"/portfolio"} element={<Portfolio />} />
           <Route path={"/packages"} element={<Package />} />
           <Route path={"/about"} element={<About />} />
-          <Route path={"/booking"} element={<Booking />} />
-          <Route path={"/login"} element={<Login />} />
+          <Route path={"/booking"} element={BACKEND_ENABLED ? <Booking /> : <BookingFallback />} />
+          {BACKEND_ENABLED && <Route path={"/login"} element={<Login />} />}
           {/* Protected Admin Route */}
           <Route
             path="/admin"
